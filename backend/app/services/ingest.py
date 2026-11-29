@@ -13,7 +13,7 @@ def hash_extracted(extracted):
 def ingest_document(conn, store, extracted, content_hash=None):
     doc_id = db.create_document(conn, extracted['filename'], extracted['file_type'], content_hash)
     try:
-        chunks = chunk_document(**extracted)
+        chunks = chunk_document(pages=extracted['pages'], filename=extracted['filename'], file_type=extracted['file_type'])
 
         if not chunks:
             raise ValueError("No readable text found. Scanned PDFs are not supported yet.")

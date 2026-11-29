@@ -17,7 +17,7 @@ def list_chats(conn=Depends(get_conn)):
 @router.post("")
 def create_chat(body: ChatCreate, conn=Depends(get_conn)):
     chat_id = db.create_chat(conn, body.title)
-    return {"Chat-id:": chat_id, "title:": body.title}
+    return {"chat_id": chat_id, "title": body.title}
 
 @router.delete("/{chat_id}")
 def remove_chat(chat_id: int, conn=Depends(get_conn), store=Depends(get_store)):
