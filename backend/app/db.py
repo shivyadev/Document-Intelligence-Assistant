@@ -199,3 +199,13 @@ def delete_document_row(conn, document_id):
 def delete_chat_row(conn, chat_id):
     conn.execute("DELETE FROM chats WHERE id = ?", (chat_id,))
     conn.commit()
+
+def set_chat_title_if_default(conn, chat_id, question):
+    title = " ".join(question.split())          # collapse newlines and extra spaces
+    if len(title) > 40:
+        title = title[:40].rstrip() + "…"
+    conn.execute(
+        "UPDATE chats SET title = ? WHERE id = ? AND (title IS NULL OR title = 'New chat')",
+        (title, chat_id),
+    )
+    conn.commit()

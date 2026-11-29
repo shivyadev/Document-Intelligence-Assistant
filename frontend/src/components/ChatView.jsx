@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { listMessages, streamMessage } from "../api";
 import Sources from "./Sources";
 
-export default function ChatView({ chatId }) {
+export default function ChatView({ chatId, onAnswered }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -76,6 +76,7 @@ export default function ChatView({ chatId }) {
       setError(failure);
     } else {
       updateAnswer((m) => ({ ...m, streaming: false }));
+      onAnswered?.()
     }
     setSending(false);
   }

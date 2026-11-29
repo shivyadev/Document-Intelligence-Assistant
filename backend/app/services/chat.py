@@ -27,6 +27,7 @@ def answer_question(conn, store, chat_id, question):
         answer = generate_answer(question, chunks, history)
 
     db.add_message(conn, chat_id, "user", question)
+    db.set_chat_title_if_default(conn, chat_id, question)
     db.add_message(conn, chat_id, "assistant", answer, sources=json.dumps([c['id'] for c in chunks]))
 
     return {"question": search_query, "answer": answer, "sources": chunks}
@@ -56,6 +57,7 @@ def answer_question_stream(conn, store, chat_id, question):
         answer = "".join(parts)
 
     db.add_message(conn, chat_id, "user", question)
+    db.set_chat_title_if_default(conn, chat_id, question)
     db.add_message(conn, chat_id, "assistant", answer, sources=json.dumps([c['id'] for c in chunks]))
 
     yield {"type": "done"}

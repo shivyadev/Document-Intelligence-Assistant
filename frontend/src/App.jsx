@@ -107,7 +107,7 @@ export default function App() {
         ) : (
           <div key={activeId} className="flex min-h-0 flex-1">
             {/* key makes React start fresh whenever the active chat changes */}
-            <ChatView chatId={activeId} />
+            <ChatView chatId={activeId} onAnswered={refreshChats} />
             <DocumentPanel chatId={activeId} />
           </div>
         )}
