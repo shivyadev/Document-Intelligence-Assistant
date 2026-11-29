@@ -56,4 +56,32 @@ def ask_stream(chat_id: int, body: Ask, conn=Depends(get_conn), store=Depends(ge
 def list_messages(chat_id: int, conn=Depends(get_conn)):
     if not db.get_chat(conn, chat_id):
         raise HTTPException(status_code=404, detail="Chat not found")
-    return db.get_messages(conn, chat_id)
+
+    messages = db.get_messages(conn, chat_id)
+
+    # 1. Read the saved chunk ids out of each message
+    ids_by_message = {}
+    all_ids = set()
+    for m in messages:
+        try:
+            ids = json.loads(m["sources"]) if m["sources"] else []
+        except ValueError:
+            ids = []
+        ids_by_message[m["id"]] = ids
+        all_ids.update(ids)
+
+    # 2. Look up all the chunks together, in batches to stay under SQLite's limit
+    chunks = {}
+    id_list = list(all_ids)
+    for start in range(0, len(id_list), 500):
+        chunks.update(db.get_chunks(conn, id_list[start:start + 500]))
+
+    # 3. Replace the raw ids with the details the frontend shows
+    for m in messages:
+        m["sources"] = [
+            {"filename": chunks[i]["filename"], "page": chunks[i]["page"], "text": chunks[i]["text"]}
+            for i in ids_by_message[m["id"]]
+            if i in chunks
+        ]
+
+    return messages
