@@ -4,7 +4,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import db
-from app.dependencies import get_conn, get_store
+from app.dependencies import get_conn, get_store, owned_chat
 from app.services.chat import answer_question, answer_question_stream
 
 router = APIRouter(prefix="/chats/{chat_id}/messages", tags=["messages"])
@@ -13,10 +13,7 @@ class Ask(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
 
 @router.post("")
-def ask(chat_id: int, body: Ask, conn=Depends(get_conn), store=Depends(get_store)):
-    if not db.get_chat(conn, chat_id):
-        raise HTTPException(status_code=404, detail="Chat not found")
-
+def ask(body: Ask, chat_id: int = Depends(owned_chat), conn=Depends(get_conn), store=Depends(get_store)):
     try:
         result = answer_question(conn, store, chat_id, body.question.strip())
     except Exception:
@@ -32,10 +29,7 @@ def ask(chat_id: int, body: Ask, conn=Depends(get_conn), store=Depends(get_store
     }
 
 @router.post("/stream")
-def ask_stream(chat_id: int, body: Ask, conn=Depends(get_conn), store=Depends(get_store)):
-    if not db.get_chat(conn, chat_id):
-        raise HTTPException(status_code=404, detail="Chat not found")
-
+def ask_stream(body: Ask, chat_id: int = Depends(owned_chat), conn=Depends(get_conn), store=Depends(get_store)):
     question = body.question.strip()
 
     def event_stream():
@@ -53,10 +47,7 @@ def ask_stream(chat_id: int, body: Ask, conn=Depends(get_conn), store=Depends(ge
     )
 
 @router.get("")
-def list_messages(chat_id: int, conn=Depends(get_conn)):
-    if not db.get_chat(conn, chat_id):
-        raise HTTPException(status_code=404, detail="Chat not found")
-
+def list_messages(chat_id: int = Depends(owned_chat), conn=Depends(get_conn)):
     messages = db.get_messages(conn, chat_id)
 
     # 1. Read the saved chunk ids out of each message

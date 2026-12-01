@@ -1,7 +1,21 @@
 // All backend calls live here, so components never build URLs themselves.
 
+let tokenGetter = async () => null;
+
+export function setTokenGetter(fn) {
+  tokenGetter = fn;
+}
+
+async function authHeaders() {
+  const token = await tokenGetter(); // Clerk returns a fresh short-lived token each time
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function request(path, options = {}) {
-  const res = await fetch(path, options);
+  const headers = { ...(options.headers || {}), ...(await authHeaders()) };
+  const res = await fetch(path, { ...options, headers });
+
+  console.log(headers);
 
   if (!res.ok) {
     // FastAPI sends errors as {"detail": "..."}
@@ -9,7 +23,10 @@ async function request(path, options = {}) {
     try {
       const data = await res.json();
       if (data.detail) {
-        message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        message =
+          typeof data.detail === "string"
+            ? data.detail
+            : JSON.stringify(data.detail);
       }
     } catch {
       // response had no JSON body, keep the status text
@@ -50,7 +67,9 @@ export function uploadDocument(chatId, file) {
 }
 
 export function deleteDocument(chatId, documentId) {
-  return request(`/chats/${chatId}/documents/${documentId}`, { method: "DELETE" });
+  return request(`/chats/${chatId}/documents/${documentId}`, {
+    method: "DELETE",
+  });
 }
 
 export function listMessages(chatId) {
@@ -68,7 +87,7 @@ export function sendMessage(chatId, question) {
 export async function streamMessage(chatId, question, onEvent) {
   const res = await fetch(`/chats/${chatId}/messages/stream`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify({ question }),
   });
 
@@ -77,7 +96,10 @@ export async function streamMessage(chatId, question, onEvent) {
     try {
       const data = await res.json();
       if (data.detail) {
-        message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        message =
+          typeof data.detail === "string"
+            ? data.detail
+            : JSON.stringify(data.detail);
       }
     } catch {
       // no JSON body, keep the status text

@@ -1,7 +1,9 @@
 import { act, useEffect, useState } from "react";
 import { listChats, createChat, deleteChat } from "./api";
+import { UserButton } from "@clerk/react";
 import DocumentPanel from "./components/DocumentPanel";
 import ChatView from "./components/ChatView";
+
 
 export default function App() {
   const [chats, setChats] = useState([]);
@@ -88,6 +90,10 @@ export default function App() {
         {!loadingChats && chats.length === 0 && (
           <p className="mx-1 text-sm text-gray-500">No chats yet.</p>
         )}
+
+        <div className="mt-auto px-1 pt-2">
+          <UserButton />
+        </div>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">

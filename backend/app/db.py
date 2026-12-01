@@ -32,6 +32,7 @@ def init_db():
 
         CREATE TABLE IF NOT EXISTS chats (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     TEXT,
             title       TEXT,
             created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
@@ -88,8 +89,8 @@ def get_chunks(conn, chunk_ids):
 
     return {r['id']: dict(r) for r in rows}
 
-def create_chat(conn, title=None):
-    cur = conn.execute("INSERT INTO chats (title) VALUES (?)", (title,))
+def create_chat(conn, title=None, user_id=None):
+    cur = conn.execute("INSERT INTO chats (title, user_id) VALUES (?, ?)", (title, user_id))
     conn.commit()
     return cur.lastrowid
 
@@ -133,8 +134,8 @@ def get_messages(conn, chat_id):
     )
     return [dict(r) for r in rows]
 
-def list_chats(conn):
-    rows = conn.execute("SELECT id, title, created_at FROM chats ORDER BY id DESC")
+def list_chats(conn, user_id):
+    rows = conn.execute("SELECT id, title, created_at FROM chats WHERE user_id = ? ORDER BY id DESC", (user_id,))
     return [dict(r) for r in rows]
 
 def list_chat_documents(conn, chat_id):
@@ -161,6 +162,11 @@ def find_document_in_chat(conn, chat_id, content_hash):
         (chat_id, content_hash),
     ).fetchone()
     return dict(row) if row else None
+
+def get_owned_chat(conn, chat_id, user_id):
+    return conn.execute(
+        "SELECT * FROM chats WHERE id = ? AND user_id = ?", (chat_id, user_id)
+    ).fetchone()
 
 def get_document_chunk_ids(conn, document_id):
     rows = conn.execute("SELECT id FROM chunks WHERE document_id = ?", (document_id,))
